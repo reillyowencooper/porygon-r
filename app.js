@@ -176,12 +176,14 @@ function initTable() {
 
     $("#region-filter").on("change", function () {
         const region = $(this).val();
+        track("filter_region", { region: region || "all" });
         table.column(3).search(region ? `^${region}$` : "", true, false).draw();
         window.__populateCountries(region);
         table.column(2).search("").draw();
     });
     $("#country-filter").on("change", function () {
         const country = $(this).val();
+        track("filter_country", { country: country || "all" });
         table.column(2).search(country ? `^${country}$` : "", true, false).draw();
     });
 
@@ -196,7 +198,11 @@ function initTable() {
     // Row click → modal
     $("#leaderboard tbody").on("click", "tr", function () {
         const rowData = table.row(this).data();
-        if (rowData && rowData.name) showPlayerModal(rowData);
+        if (rowData && rowData.name) {
+            // GA forbids personal data, so the player's name stays out.
+            track("view_player");
+            showPlayerModal(rowData);
+        }
     });
 }
 
@@ -456,6 +462,12 @@ function escapeHtml(s) {
     return String(s).replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[c]);
+}
+
+// Send an event to Google Analytics. An ad blocker can remove gtag; the page
+// must work without it.
+function track(name, params) {
+    if (typeof gtag === "function") gtag("event", name, params || {});
 }
 
 document.addEventListener("DOMContentLoaded", init);
